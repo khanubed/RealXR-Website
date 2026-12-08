@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import Moments from "./Moments";
 import PastEvents from "./PastEvents";
 import { eventsData } from "../../data/eventsData";
@@ -21,10 +21,12 @@ const EventsShowcase = ({ content = defaultContent }) => {
     [content]
   );
 
-  // Extract up to 3 images from each featured event for the 3D rain animation
+  // Extract up to 3 lightweight thumbnails from each featured event for the 3D rain animation
   const allImages = useMemo(() => {
     if (!events.length) return [];
-    return events.flatMap((event) => (event?.images || []).slice(0, 3));
+    return events.flatMap((event) =>
+      (event?.thumbs || event?.images || []).slice(0, 3)
+    );
   }, [events]);
 
   if (!events.length) return null;

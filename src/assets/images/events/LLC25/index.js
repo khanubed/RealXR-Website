@@ -43,6 +43,24 @@ import LLC25_Video06_Poster from "./llc25-video-06-poster.webp";
 import LLC25_Video07 from "./llc25-video-07.webm";
 import LLC25_Video07_Poster from "./llc25-video-07-poster.webp";
 
+import LLC25_1_Thumb from "./LLC25_1.webp?w=480&format=webp&quality=65";
+import LLC25_2_Thumb from "./LLC25_2.webp?w=480&format=webp&quality=65";
+import LLC25_3_Thumb from "./LLC25_3.webp?w=480&format=webp&quality=65";
+import LLC25_4_Thumb from "./LLC25_4.webp?w=480&format=webp&quality=65";
+import LLC25_5_Thumb from "./LLC25_5.webp?w=480&format=webp&quality=65";
+import LLC25_6_Thumb from "./LLC25_6.webp?w=480&format=webp&quality=65";
+import LLC25_7_Thumb from "./LLC25_7.webp?w=480&format=webp&quality=65";
+
+export const LLC25_THUMBS = [
+  LLC25_1_Thumb,
+  LLC25_2_Thumb,
+  LLC25_3_Thumb,
+  LLC25_4_Thumb,
+  LLC25_5_Thumb,
+  LLC25_6_Thumb,
+  LLC25_7_Thumb,
+];
+
 export const LLC25_IMAGES = [
   LLC25_1,
   LLC25_2,

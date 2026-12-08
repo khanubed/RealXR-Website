@@ -116,6 +116,24 @@ import Induction2026_Video24_Poster from "./induction-2026-video-24-poster.webp"
 import Induction2026_Video25 from "./induction-2026-video-25.webm";
 import Induction2026_Video25_Poster from "./induction-2026-video-25-poster.webp";
 
+import Induction2026_1_Thumb from "./induction-2026-1.webp?w=480&format=webp&quality=65";
+import Induction2026_2_Thumb from "./induction-2026-2.webp?w=480&format=webp&quality=65";
+import Induction2026_3_Thumb from "./induction-2026-3.webp?w=480&format=webp&quality=65";
+import Induction2026_4_Thumb from "./induction-2026-4.webp?w=480&format=webp&quality=65";
+import Induction2026_5_Thumb from "./induction-2026-5.webp?w=480&format=webp&quality=65";
+import Induction2026_6_Thumb from "./induction-2026-6.webp?w=480&format=webp&quality=65";
+import Induction2026_7_Thumb from "./induction-2026-7.webp?w=480&format=webp&quality=65";
+
+export const INDUCTION_2026_THUMBS = [
+  Induction2026_1_Thumb,
+  Induction2026_2_Thumb,
+  Induction2026_3_Thumb,
+  Induction2026_4_Thumb,
+  Induction2026_5_Thumb,
+  Induction2026_6_Thumb,
+  Induction2026_7_Thumb,
+];
+
 export const INDUCTION_2026_IMAGES = [
   Induction2026_1,
   Induction2026_2,

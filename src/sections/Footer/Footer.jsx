@@ -219,7 +219,7 @@ export default function Footer() {
               <span>
                 DESIGNED & ANIMATED BY{" "}
                 <a
-                  href="https://www.instagram.com/ubyd_.pathan?igsh=MXJoaWd0NDV5aGFjMw=="
+                  href="https://www.linkedin.com/in/khanubed/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-zinc-400 hover:text-[#00F5D4] tracking-wider transition-colors duration-200 font-bold underline decoration-zinc-700 hover:decoration-[#00F5D4]"

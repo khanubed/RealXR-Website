@@ -1,5 +1,5 @@
 import heroImage from "../assets/images/Hero/headset.webp"
-import heroVideo from "../assets/video/hero.mp4"
+import heroVideo from "../assets/video/hero.webm"
 import collegeLogo from "../assets/images/ies-ips-logo.webp"
 
 export const heroData = {
