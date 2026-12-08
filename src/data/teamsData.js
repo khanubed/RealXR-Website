@@ -77,6 +77,7 @@ export const teams = [
           instagram: "https://www.instagram.com/ubyd_.pathan/",
           linkedin: "#",
           github: null,
+          website: "https://ubed.in",
         },
       },
       {

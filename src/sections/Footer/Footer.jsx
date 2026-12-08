@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -217,15 +217,16 @@ export default function Footer() {
               <span>© 2026 REALXR CLUB. ALL CORE SYSTEMS OPERATIONAL.</span>
               <span className="hidden sm:inline text-zinc-800">|</span>
               <span>
-                DESIGNED & ANIMATED BY{" "}
+                DESIGNED & ENGINEERED BY{" "}
                 <a
-                  href="https://www.linkedin.com/in/khanubed/"
+                  href="https://ubed.in"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-zinc-400 hover:text-[#00F5D4] tracking-wider transition-colors duration-200 font-bold underline decoration-zinc-700 hover:decoration-[#00F5D4]"
                 >
                   UBED KHAN
-                </a>
+                </a>{" "}
+                <span className="text-zinc-600">(WITH HELP FROM SOURABH & SARA)</span>
               </span>
             </div>
 

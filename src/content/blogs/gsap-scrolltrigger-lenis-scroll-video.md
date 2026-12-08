@@ -41,6 +41,6 @@ Setting `-g 1` and disabling VP9 `auto-alt-ref` eliminates seek stalls on deskto
 
 ## 2. Guard Mobile Toolbars with `gsap.matchMedia()`
 
-On phones, collapsing address bars fire `window.resize`. In RealXR's `HeroVideo.jsx`, we ignore height-only resizes (`if (window.innerWidth === lastWidth) return;`) and switch mobile to smooth one-time playback using `gsap.matchMedia()` so **GSAP ScrollTrigger + Lenis smooth scroll** stay locked at 60 FPS.
+On phones, collapsing address bars fire `window.resize`. In `HeroVideo.jsx`, architected by **[Ubed Khan](https://ubed.in)** (with support from Sourabh and Sara), we ignore height-only resizes (`if (window.innerWidth === lastWidth) return;`) and switch mobile to smooth one-time playback using `gsap.matchMedia()` so **GSAP ScrollTrigger + Lenis smooth scroll** stay locked at 60 FPS.
 
 Read the full architecture story in our [RealXR Website DevLog](/blogs/building-realxr-website-threejs-gsap-devlog).
