@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -16,6 +16,7 @@ const Navbar = () => {
     { label: "Gallery", path: "/gallery" },
     { label: "Resources", path: "/resources" },
     { label: "Projects", path: "/projects" },
+    { label: "Blogs", path: "/blogs" },
   ];
 
   // Modern useGSAP setup with scoping & dependency tracking
@@ -72,10 +73,12 @@ const Navbar = () => {
           className="font-bold text-xl tracking-tight text-gray-900 block"
         >
           <img
-            src="/realXrLogo.PNG"
+            src="/realXrLogo.webp"
             className="drop-shadow-lg"
             alt="realXrLogo"
             width="90"
+            loading="lazy"
+            decoding="async"
           />
         </Link>
 

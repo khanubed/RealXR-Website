@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import { useRef } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -53,9 +53,25 @@ const GithubIcon = () => (
     <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
   </svg>
 );
+const WebsiteIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <line x1="2" y1="12" x2="22" y2="12" />
+    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+  </svg>
+);
 
 // ── Member Card Pair ──────────────────────────────────────────────
-const MemberPair = ({ member, accent, bg }) => {
+const MemberPair = ({ member, accent }) => {
   return (
     <div
       className="flex gap-4 flex-shrink-0 syne-500 w-xl"
@@ -68,6 +84,8 @@ const MemberPair = ({ member, accent, bg }) => {
           src={member.img}
           alt={member.name}
           className="w-full h-full object-cover block"
+          loading="lazy"
+          decoding="async"
         />
         <div
           className="absolute inset-0 bg-gradient-to-t from-[rgba(0,0,0,0.7)] to-transparent to-[55%]"
@@ -110,6 +128,8 @@ const MemberPair = ({ member, accent, bg }) => {
               alt=""
               className="w-9 h-9 rounded-full object-cover"
               style={{ border: `1.5px solid ${accent}66` }}
+              loading="lazy"
+              decoding="async"
             />
             <div>
               <div
@@ -157,6 +177,18 @@ const MemberPair = ({ member, accent, bg }) => {
                 style={{ "--accent-color": accent }}
               >
                 <GithubIcon />
+              </a>
+            )}
+            {member.socials.website && (
+              <a
+                href={member.socials.website}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${member.name} website`}
+                className="text-[rgba(255,255,255,0.35)] transition-colors duration-200 hover:text-[--accent-color]"
+                style={{ "--accent-color": accent }}
+              >
+                <WebsiteIcon />
               </a>
             )}
           </div>
@@ -297,7 +329,7 @@ const TeamSlide = ({ team, slideIndex }) => {
         style={{
           fontFamily: "Syne, sans-serif",
           fontWeight: 800,
-          fontSize: "clamp(2.3rem, 6vw, 7rem)",
+          fontSize: "clamp(1.8rem, 5vw, 7rem)",
           letterSpacing: "-0.05em",
           color: "#fff",
           lineHeight: 0.88,
@@ -347,8 +379,9 @@ const TeamSlide = ({ team, slideIndex }) => {
 };
 
 // ── Main Section ──────────────────────────────────────────────────
-const Team = () => {
+const Team = ({ content }) => {
   const sectionRef = useRef(null);
+  const teamList = content && content.length ? content : teams;
 
   useGSAP(
     () => {
@@ -377,7 +410,7 @@ const Team = () => {
       ref={sectionRef}
       style={{ background: "#000", position: "relative", zIndex: "0" }}
     >
-      {teams.map((team, i) => (
+      {teamList.map((team, i) => (
         <TeamSlide key={team.id} team={team} slideIndex={i} />
       ))}
     </div>

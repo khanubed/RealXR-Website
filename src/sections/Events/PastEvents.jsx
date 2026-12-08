@@ -10,17 +10,27 @@ const CursorPreview = ({ images, accent, visible, x, y }) => {
   const [activeIdx, setActiveIdx] = useState(0);
   const intervalRef = useRef(null);
 
+  // Cap at 7 images and ensure only image strings are previewed for smooth 60 FPS
+  const previewImages = React.useMemo(() => {
+    return (images || [])
+      .filter(
+        (img) =>
+          typeof img === "string" &&
+          !img.endsWith(".mp4") &&
+          !img.endsWith(".webm")
+      )
+      .slice(0, 7);
+  }, [images]);
+
   useEffect(() => {
-    if (visible) {
-      intervalRef.current = setInterval(() => {
-        setActiveIdx((i) => (i + 1) % images.length);
-      }, 800);
-    } else {
-      clearInterval(intervalRef.current);
-      setActiveIdx(0);
-    }
+    if (!visible || previewImages.length === 0) return undefined;
+    intervalRef.current = setInterval(() => {
+      setActiveIdx((i) => (i + 1) % previewImages.length);
+    }, 800);
     return () => clearInterval(intervalRef.current);
-  }, [visible, images.length]);
+  }, [visible, previewImages.length]);
+
+  if (!previewImages.length) return null;
 
   return (
     <div
@@ -42,11 +52,13 @@ const CursorPreview = ({ images, accent, visible, x, y }) => {
         boxShadow: `0 8px 40px rgba(0,0,0,0.5), 0 0 0 1.5px ${accent}44`,
       }}
     >
-      {images.map((src, i) => (
+      {previewImages.map((src, i) => (
         <img
           key={i}
           src={src}
           alt=""
+          loading="lazy"
+          decoding="async"
           style={{
             position: "absolute",
             inset: 0,
@@ -68,7 +80,7 @@ const CursorPreview = ({ images, accent, visible, x, y }) => {
           gap: 5,
         }}
       >
-        {images.map((_, i) => (
+        {previewImages.map((_, i) => (
           <div
             key={i}
             style={{
@@ -86,7 +98,7 @@ const CursorPreview = ({ images, accent, visible, x, y }) => {
 };
 
 // ── 2. Event Card Component ─────────────────────────────────────────
-const EventCard = React.forwardRef(({ event, index, totalCards }, ref) => {
+const EventCard = React.forwardRef(({ event, index }, ref) => {
   const [hovered, setHovered] = useState(false);
   const [cursor, setCursor] = useState({ x: 0, y: 0 });
   const [isMobile, setIsMobile] = useState(false);
@@ -155,8 +167,16 @@ const EventCard = React.forwardRef(({ event, index, totalCards }, ref) => {
           }}
         >
           <img
-            src={event.images[0]}
+            src={event.thumbs?.[0] || event.images[0]}
+            srcSet={
+              event.thumbs?.[0] && event.images?.[0] && event.thumbs[0] !== event.images[0]
+                ? `${event.thumbs[0]} 480w, ${event.images[0]} 1920w`
+                : undefined
+            }
+            sizes="(max-width: 768px) 92vw, 528px"
             alt={event.title}
+            loading="lazy"
+            decoding="async"
             style={{
               position: "absolute",
               inset: 0,
@@ -236,7 +256,7 @@ const EventCard = React.forwardRef(({ event, index, totalCards }, ref) => {
 
       {showCursor && (
         <CursorPreview
-          images={event.images}
+          images={event.thumbs || event.images}
           accent={event.accent}
           visible={hovered}
           x={cursor.x}

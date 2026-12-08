@@ -1,40 +1,34 @@
+/**
+ * api.js (Static Client Architecture)
+ * ─────────────────────────────────────────────────────────────────
+ * RealXR operates entirely on a static, zero-latency client JAMstack model.
+ * Content is bundled statically via `src/data/` modules for instant 60 FPS loading.
+ *
+ * This module is maintained for backward compatibility.
+ * ─────────────────────────────────────────────────────────────────
+ */
+
 import { heroData } from "../data/heroData";
 import { aboutData } from "../data/aboutData";
 import { domainsData } from "../data/domainsData";
-import { projectsData } from "../data/projectData";
-import { eventsData } from "../data/eventsData";
-import { fetchSanity } from "../sanity/client";
+import { projectsData, PROJECTS } from "../data/projectData";
+import { eventsData, EVENTS } from "../data/eventsData";
+import { teams } from "../data/teamsData";
+import { RESOURCES_DATA } from "../data/resourceData";
+import { sendJoinApplication } from "../services/emailService";
 
-// -----------------------------------------------
-// API Endpoints
-// -----------------------------------------------
+// Synchronous static data getters (zero network latency)
+export const getHeroData = async () => ({ heroData });
+export const getAboutData = async () => ({ aboutData });
+export const getDomainsData = async () => ({ domainsData });
+export const getProjectsData = async () => ({ projectsData });
+export const getEventsData = async () => ({ eventsData });
+export const getTeamsData = async () => teams;
+export const getGalleryEvents = async () => EVENTS;
+export const getProjectsPageData = async () => PROJECTS;
+export const getResourcesData = async () => RESOURCES_DATA;
 
-// Hero Section
-export const getHeroData = async () => {
-  const content = await fetchSanity(`*[_type == "hero"][0]{title, tagline, scrollText, marqueeText, "heroImageUrl": coalesce(heroMedia.image.asset->url, heroMedia.externalUrl), "videoUrl": coalesce(backgroundVideo.video.asset->url, backgroundVideo.externalUrl), "imageAltText": heroMedia.alt}`);
-  console.log(content)
-  return { heroData: content || heroData };
-  
+// Join form submission (direct to EmailJS)
+export const postJoinForm = async (payload) => {
+  return sendJoinApplication(payload);
 };
-
-// About Section
-export const getAboutData = async () => {
-  const content = await fetchSanity(`*[_type == "about"][0]{heading, textBlocks[]{text, isHighlight}}`);
-  return { aboutData: content || aboutData };
-};
-
-export const getDomainsData = async () => {
-    const content = await fetchSanity(`*[_type == "domain"] | order(order asc){"id": slug.current, "num": number, label, title, description, "bgColor": backgroundColor, textColor, tagColor}`);
-    return { domainsData: content?.length ? { ...domainsData, slides: content } : domainsData };
-}
-
-export const getProjectsData = async () => {
-    const content = await fetchSanity(`*[_type == "project"] | order(year desc){"id": slug.current, title, tag: category, "img": coalesce(cover.image.asset->url, cover.externalUrl)}`);
-    return { projectsData: content?.length ? { ...projectsData, projects: content } : projectsData };
-}
-
-export const getEventsData = async () => {
-    const content = await fetchSanity(`*[_type == "event"] | order(order asc, date desc){"id": slug.current, title, "date": dateLabel, "desc": description, tags, accent, coverGradient, "images": media[].externalUrl}`);
-    return { eventsData: content?.length ? { ...eventsData, events: content } : eventsData };
-}
-

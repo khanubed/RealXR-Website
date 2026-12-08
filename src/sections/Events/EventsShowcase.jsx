@@ -1,4 +1,4 @@
- import React, { useEffect, useRef, useState, useMemo } from "react";
+import { useMemo } from "react";
 import Moments from "./Moments";
 import PastEvents from "./PastEvents";
 import { eventsData } from "../../data/eventsData";
@@ -13,22 +13,31 @@ const normalizeEvents = (value) => {
   return [];
 };
 
-// ── 5. Main Parent Wrapper (Export This) ───────────────────────────
+// ── Main Events Showcase Component ─────────────────────────────────
 const EventsShowcase = ({ content = defaultContent }) => {
-  const events = useMemo(() => normalizeEvents(content), [content]);
+  // Filter by featured !== false so unfeatured events only appear in /gallery
+  const events = useMemo(
+    () => normalizeEvents(content).filter((event) => event?.featured !== false),
+    [content]
+  );
 
-  // Extract all images from all events, flatten the array, and limit to 15 to preserve performance.
+  // Extract up to 3 lightweight thumbnails from each featured event for the 3D rain animation
   const allImages = useMemo(() => {
     if (!events.length) return [];
-    const extracted = events.flatMap((event) => event?.images || []);
-    return extracted.slice(0, 15); // Performance cap
+    return events.flatMap((event) =>
+      (event?.thumbs || event?.images || []).slice(0, 3)
+    );
   }, [events]);
 
   if (!events.length) return null;
 
   return (
-    <div className="">
-      <Moments images={allImages} title={content.title} subTitle={content.subTitle} />
+    <div>
+      <Moments
+        images={allImages}
+        title={content?.title || "MOMENTS"}
+        subTitle={content?.subTitle}
+      />
       <PastEvents events={events} />
     </div>
   );
