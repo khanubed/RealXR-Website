@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from "react";
+import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
   RouterProvider,
@@ -13,6 +13,8 @@ import Home from "./pages/Home/Home";
 const GalleryDashboard = lazy(() => import("./pages/Gallery/GalleryDashboard"));
 const Resources = lazy(() => import("./pages/Resource/Resource"));
 const Projects = lazy(() => import("./pages/Project/Projects"));
+const Blogs = lazy(() => import("./pages/Blogs/Blogs"));
+const BlogDetail = lazy(() => import("./pages/Blogs/BlogDetail"));
 
 // Simple fallback while a lazy route loads
 const RouteFallback = () => (
@@ -65,6 +67,7 @@ const router = createBrowserRouter([
   {
     path: "/",
     element: <RootLayout />, // <-- Added here to catch anything in the children
+    errorElement: <ErrorPage />,
     children: [
       {
         index: true,
@@ -91,6 +94,22 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<RouteFallback />}>
             <Projects />
+          </Suspense>
+        ),
+      },
+      {
+        path: "blogs",
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <Blogs />
+          </Suspense>
+        ),
+      },
+      {
+        path: "blogs/:slug",
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <BlogDetail />
           </Suspense>
         ),
       },

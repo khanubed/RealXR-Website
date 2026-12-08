@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Canvas } from "@react-three/fiber";
 import { gsap } from "gsap";
@@ -13,10 +13,27 @@ import CustomCursor from "../cursor/CustomCursor";
 import Preloader from "../ui/Preloader";
 import { trackPageView } from "../../lib/analytics.js";
 
+const PRELOAD_SESSION_KEY = "realxr_preloaded";
+
 gsap.registerPlugin(ScrollTrigger);
 
 const RootLayout = () => {
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => {
+    try {
+      return sessionStorage.getItem(PRELOAD_SESSION_KEY) !== "1";
+    } catch {
+      return true;
+    }
+  });
+
+  const handlePreloadComplete = () => {
+    try {
+      sessionStorage.setItem(PRELOAD_SESSION_KEY, "1");
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+    setIsLoading(false);
+  };
   const [isTabVisible, setIsTabVisible] = useState(true);
 
   // Pause WebGL rendering when tab is inactive to eliminate GPU draw calls
@@ -109,7 +126,7 @@ const RootLayout = () => {
   return (
     <>
       {/* Website Preloader Layer */}
-      {isLoading && <Preloader onComplete={() => setIsLoading(false)} />}
+      {isLoading && <Preloader onComplete={handlePreloadComplete} />}
 
       <div
         ref={eventRootRef}

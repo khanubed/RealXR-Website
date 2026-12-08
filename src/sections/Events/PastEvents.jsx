@@ -23,14 +23,10 @@ const CursorPreview = ({ images, accent, visible, x, y }) => {
   }, [images]);
 
   useEffect(() => {
-    if (visible && previewImages.length > 0) {
-      intervalRef.current = setInterval(() => {
-        setActiveIdx((i) => (i + 1) % previewImages.length);
-      }, 800);
-    } else {
-      clearInterval(intervalRef.current);
-      setActiveIdx(0);
-    }
+    if (!visible || previewImages.length === 0) return undefined;
+    intervalRef.current = setInterval(() => {
+      setActiveIdx((i) => (i + 1) % previewImages.length);
+    }, 800);
     return () => clearInterval(intervalRef.current);
   }, [visible, previewImages.length]);
 
@@ -102,7 +98,7 @@ const CursorPreview = ({ images, accent, visible, x, y }) => {
 };
 
 // ── 2. Event Card Component ─────────────────────────────────────────
-const EventCard = React.forwardRef(({ event, index, totalCards }, ref) => {
+const EventCard = React.forwardRef(({ event, index }, ref) => {
   const [hovered, setHovered] = useState(false);
   const [cursor, setCursor] = useState({ x: 0, y: 0 });
   const [isMobile, setIsMobile] = useState(false);
@@ -171,7 +167,13 @@ const EventCard = React.forwardRef(({ event, index, totalCards }, ref) => {
           }}
         >
           <img
-            src={event.images[0]}
+            src={event.thumbs?.[0] || event.images[0]}
+            srcSet={
+              event.thumbs?.[0] && event.images?.[0] && event.thumbs[0] !== event.images[0]
+                ? `${event.thumbs[0]} 480w, ${event.images[0]} 1920w`
+                : undefined
+            }
+            sizes="(max-width: 768px) 92vw, 528px"
             alt={event.title}
             loading="lazy"
             decoding="async"
@@ -254,7 +256,7 @@ const EventCard = React.forwardRef(({ event, index, totalCards }, ref) => {
 
       {showCursor && (
         <CursorPreview
-          images={event.images}
+          images={event.thumbs || event.images}
           accent={event.accent}
           visible={hovered}
           x={cursor.x}

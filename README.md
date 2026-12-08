@@ -221,6 +221,7 @@ RealX-Website/
 
 ## 📜 License & Acknowledgments
 
+- **Website Architecture, UI/UX & Animations:** Designed and engineered by [**Ubed Khan**](https://ubed.in), with supporting help from **Sourabh Prajapat** and **Sara Thakur**.
 - **Institution:** RealXR Club, Department of Computer Science & Engineering, Institute of Engineering and Science, IPS Academy, Indore, MP, India.
 - **License:** Open for educational and non-commercial club development.
 

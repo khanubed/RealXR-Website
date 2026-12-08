@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback, useMemo, memo } from "react";
+import { useEffect, useRef, useCallback, useMemo, memo } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -114,6 +114,73 @@ const BoxyHeadset = memo(function BoxyHeadset({ innerRef, className }) {
 const PARTICLE_COUNT = 8;
 const TICK_COUNT = 28;
 
+const MIN_SHOWCASE_MS = 950;
+const MAX_WAIT_MS = 4500;
+
+/**
+ * Resolves real readiness milestones:
+ * 1. Custom fonts (`document.fonts.ready`)
+ * 2. Initial WebGL / layout paint (2 rAFs)
+ * 3. Document load (`document.readyState === "complete"`)
+ * 4. First <video> metadata (if present on page, capped so slow networks never stall)
+ */
+function waitForAppReadiness(onMilestone, signal) {
+  const startTime = performance.now();
+
+  const waitFonts =
+    typeof document !== "undefined" && document.fonts?.ready
+      ? document.fonts.ready.catch(() => {})
+      : Promise.resolve();
+
+  const waitPaint = new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+
+  const waitWindowLoad =
+    typeof document !== "undefined" && document.readyState === "complete"
+      ? Promise.resolve()
+      : new Promise((resolve) => {
+          window.addEventListener("load", resolve, { once: true });
+        });
+
+  const waitHeroVideo = new Promise((resolve) => {
+    const video = document.querySelector("video");
+    if (!video || video.readyState >= 1) {
+      resolve();
+      return;
+    }
+    const done = () => resolve();
+    video.addEventListener("loadedmetadata", done, { once: true });
+    video.addEventListener("error", done, { once: true });
+    setTimeout(done, 1800);
+  });
+
+  const hardTimeout = new Promise((resolve) => {
+    setTimeout(resolve, MAX_WAIT_MS);
+  });
+
+  waitPaint.then(() => {
+    if (!signal.aborted) onMilestone(35);
+  });
+
+  waitFonts.then(() => {
+    if (!signal.aborted) onMilestone(60);
+  });
+
+  Promise.all([waitPaint, waitFonts, waitWindowLoad]).then(() => {
+    if (!signal.aborted) onMilestone(82);
+  });
+
+  return Promise.race([
+    Promise.all([waitPaint, waitFonts, waitWindowLoad, waitHeroVideo]),
+    hardTimeout,
+  ]).then(() => {
+    const elapsed = performance.now() - startTime;
+    const remaining = Math.max(0, MIN_SHOWCASE_MS - elapsed);
+    return new Promise((resolve) => setTimeout(resolve, remaining));
+  });
+}
+
 const Preloader = ({ onComplete }) => {
   const preloaderRef   = useRef(null);
   const curtainLRef    = useRef(null);
@@ -215,24 +282,24 @@ const Preloader = ({ onComplete }) => {
       });
       idleFloatRef.current = idleFloat;
 
-      const masterTL = gsap.timeline({ onComplete: () => onComplete?.() });
+      const masterTL = gsap.timeline();
 
       // Phase 0: environment fades in
-      masterTL.to(gridRef.current, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out" });
+      masterTL.to(gridRef.current, { opacity: 1, y: 0, duration: 0.65, ease: "power3.out" });
 
       // Phase 1: headset "signal lock" — snaps in, jitters, then settles
       masterTL.to(
         headsetWrapRef.current,
-        { opacity: 1, scale: 1, y: 0, duration: 0.7, ease: "back.out(2)" },
-        "-=0.5",
+        { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "back.out(2)" },
+        "-=0.4",
       );
       if (!reduceMotion) {
         masterTL.to(headsetRef.current, {
           keyframes: [
-            { x: -4, y: 2, duration: 0.05 },
-            { x: 5, y: -3, duration: 0.05 },
-            { x: -3, y: 0, duration: 0.05 },
-            { x: 0, y: 0, duration: 0.08 },
+            { x: -4, y: 2, duration: 0.04 },
+            { x: 5, y: -3, duration: 0.04 },
+            { x: -3, y: 0, duration: 0.04 },
+            { x: 0, y: 0, duration: 0.06 },
           ],
           ease: "none",
           onComplete: () => idleFloat.play(),
@@ -246,8 +313,8 @@ const Preloader = ({ onComplete }) => {
       masterTL.to(dots, {
         opacity: 0.8,
         scale: 1,
-        duration: 0.4,
-        stagger: 0.03,
+        duration: 0.35,
+        stagger: 0.025,
         ease: "power2.out",
         onComplete: () => {
           if (reduceMotion) return;
@@ -265,12 +332,25 @@ const Preloader = ({ onComplete }) => {
             particleLoopsRef.current.push(tw);
           });
         },
-      }, "-=0.3");
+      }, "-=0.25");
 
-      masterTL.to(percentRef.current, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, "-=0.25");
-      masterTL.to([progressRef.current, progressHeadRef.current], { opacity: 1, duration: 0.3 }, "-=0.3");
+      masterTL.to(percentRef.current, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, "-=0.2");
+      masterTL.to([progressRef.current, progressHeadRef.current], { opacity: 1, duration: 0.25 }, "-=0.25");
 
-      // Percentage engine
+      // Phase 2: wordmark converges from chromatic-aberration ghosting
+      const chroma = { offset: 6 };
+      const updateChroma = () => {
+        if (line1Ref.current)
+          line1Ref.current.style.textShadow = `${-chroma.offset}px 0 #37F0FF, ${chroma.offset}px 0 #FF3D7A`;
+      };
+      masterTL.to(words1, {
+        y: "0%", duration: 0.75, ease: "power4.out", stagger: 0.05,
+      }, "-=0.35");
+      masterTL.to(chroma, {
+        offset: 0, duration: 0.75, ease: "power3.out", onUpdate: updateChroma,
+      }, "<");
+
+      // Real-time progress driven by actual app readiness milestones
       const obj = { val: 0 };
       const updatePercent = () => {
         const v = Math.floor(obj.val);
@@ -280,104 +360,113 @@ const Preloader = ({ onComplete }) => {
       };
       const punchPercent = () => {
         if (!percentRef.current || reduceMotion) return;
-        gsap.fromTo(percentRef.current, { scale: 1.18, filter: "blur(2px)" }, { scale: 1, filter: "blur(0px)", duration: 0.25, ease: "power2.out" });
+        gsap.fromTo(percentRef.current, { scale: 1.15, filter: "blur(2px)" }, { scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" });
       };
 
-      masterTL.to(obj, { val: 28, duration: 0.65, ease: "power2.out", onUpdate: updatePercent, onComplete: punchPercent });
-      masterTL.to(obj, { val: 32, duration: 0.85, ease: "power1.in",  onUpdate: updatePercent });
-      masterTL.to(obj, { val: 74, duration: 0.9,  ease: "expo.out",   onUpdate: updatePercent, onComplete: () => { punchPercent(); pulseRing(ringBRef); } });
-      masterTL.to(obj, { val: 78, duration: 0.9,  ease: "power1.inOut", onUpdate: updatePercent });
+      const controller = new AbortController();
+      let maxTarget = 18;
+      gsap.to(obj, { val: 18, duration: 0.4, ease: "power2.out", onUpdate: updatePercent });
 
-      // Phase 2: wordmark converges from chromatic-aberration ghosting
-      const chroma = { offset: 6 };
-      const updateChroma = () => {
-        if (line1Ref.current)
-          line1Ref.current.style.textShadow = `${-chroma.offset}px 0 #37F0FF, ${chroma.offset}px 0 #FF3D7A`;
+      const advanceTo = (pct) => {
+        if (pct <= maxTarget) return;
+        maxTarget = pct;
+        gsap.to(obj, {
+          val: pct,
+          duration: 0.35,
+          ease: "power2.out",
+          overwrite: "auto",
+          onUpdate: updatePercent,
+          onComplete: () => {
+            if (pct >= 60) pulseRing(ringBRef);
+            punchPercent();
+          },
+        });
       };
-      masterTL.to(words1, {
-        y: "0%", duration: 1, ease: "power4.out", stagger: 0.06,
-      }, "-=1.6");
-      masterTL.to(chroma, {
-        offset: 0, duration: 1, ease: "power3.out", onUpdate: updateChroma,
-      }, "<");
 
-      // Particles get pulled into the headset — portal is "charging"
-      masterTL.to(dots, {
-        x: 0, y: 0, scale: 0, opacity: 0,
-        duration: 0.45, ease: "power3.in", stagger: 0.025,
-      }, "-=0.3");
+      waitForAppReadiness(advanceTo, controller.signal).then(() => {
+        if (controller.signal.aborted) return;
 
-      // Phase 3: final speed-burst + lock pulse on the headset
-      masterTL.to(obj, {
-        val: 100, duration: 0.55, ease: "power4.in",
-        onUpdate: updatePercent,
-        onComplete: () => {
-          if (percentRef.current) percentRef.current.textContent = "100%";
-          pulseRing(ringARef);
-          pulseRing(ringBRef);
-        },
-      }, "-=0.15");
-      masterTL.to(headsetWrapRef.current, { scale: 1.1, duration: 0.18, ease: "power2.out" }, "-=0.08");
+        const exitTL = gsap.timeline({ onComplete: () => onComplete?.() });
 
-      // Phase 4: exit — flash, crack of light, headset punches through, doors open
-      masterTL.addLabel("exit");
-      masterTL.call(() => idleFloat.pause(), null, "exit");
+        exitTL.to(obj, {
+          val: 100,
+          duration: 0.35,
+          ease: "power3.out",
+          overwrite: "auto",
+          onUpdate: updatePercent,
+          onComplete: () => {
+            if (percentRef.current) percentRef.current.textContent = "100%";
+            pulseRing(ringARef);
+            pulseRing(ringBRef);
+          },
+        });
 
-      masterTL.to(percentRef.current, { y: -14, opacity: 0, duration: 0.35, ease: "power3.in" }, "exit");
-      masterTL.to(words1, {
-        y: "-110%", duration: 0.4, ease: "power3.in",
-        stagger: { each: 0.035, from: "end" },
-      }, "exit");
-      masterTL.to(gridRef.current, { opacity: 0, y: 20, duration: 0.35, ease: "power2.in" }, "exit");
+        // Particles get pulled into the headset — portal charged
+        exitTL.to(dots, {
+          x: 0, y: 0, scale: 0, opacity: 0,
+          duration: 0.35, ease: "power3.in", stagger: 0.02,
+        }, "<");
 
-      masterTL.to(seamRef.current, { opacity: 1, scaleX: 3, duration: 0.18, ease: "power2.out" }, "exit+=0.12");
-      masterTL.to(flashRef.current, { opacity: 0.85, duration: 0.1, ease: "power1.in" }, "exit+=0.22");
+        exitTL.to(headsetWrapRef.current, { scale: 1.08, duration: 0.15, ease: "power2.out" }, "-=0.05");
 
-      // Headset zooms through the "lens" toward camera, then vanishes
-      masterTL.to(headsetWrapRef.current, {
-        scale: 22,
-        duration: 0.5,
-        ease: "power4.in",
-      }, "exit+=0.24");
-      masterTL.to(headsetWrapRef.current, { opacity: 0, duration: 0.18, ease: "power1.in" }, "exit+=0.6");
+        // Phase 4: exit — flash, crack of light, headset punches through, doors open
+        exitTL.addLabel("exit");
+        exitTL.call(() => idleFloat.pause(), null, "exit");
 
-      masterTL.to(flashRef.current, { opacity: 0, duration: 0.3, ease: "power2.out" }, "exit+=0.45");
-      masterTL.to(seamRef.current, { opacity: 0, duration: 0.3, ease: "power2.out" }, "exit+=0.45");
+        exitTL.to(percentRef.current, { y: -14, opacity: 0, duration: 0.3, ease: "power3.in" }, "exit");
+        exitTL.to(words1, {
+          y: "-110%", duration: 0.35, ease: "power3.in",
+          stagger: { each: 0.03, from: "end" },
+        }, "exit");
+        exitTL.to(gridRef.current, { opacity: 0, y: 20, duration: 0.3, ease: "power2.in" }, "exit");
 
-      // Doors split apart
-      masterTL.to(curtainLRef.current, {
-        xPercent: -100, duration: 0.9, ease: "power4.inOut",
-      }, "exit+=0.3");
-      masterTL.to(curtainRRef.current, {
-        xPercent: 100, duration: 0.9, ease: "power4.inOut",
-      }, "exit+=0.3");
+        exitTL.to(seamRef.current, { opacity: 1, scaleX: 3, duration: 0.16, ease: "power2.out" }, "exit+=0.1");
+        exitTL.to(flashRef.current, { opacity: 0.85, duration: 0.1, ease: "power1.in" }, "exit+=0.2");
 
-      masterTL.set(preloaderRef.current, { display: "none" });
+        // Headset zooms through the "lens" toward camera, then vanishes
+        exitTL.to(headsetWrapRef.current, {
+          scale: 22,
+          duration: 0.45,
+          ease: "power4.in",
+        }, "exit+=0.22");
+        exitTL.to(headsetWrapRef.current, { opacity: 0, duration: 0.16, ease: "power1.in" }, "exit+=0.52");
 
-      return masterTL;
+        exitTL.to(flashRef.current, { opacity: 0, duration: 0.25, ease: "power2.out" }, "exit+=0.4");
+        exitTL.to(seamRef.current, { opacity: 0, duration: 0.25, ease: "power2.out" }, "exit+=0.4");
+
+        // Doors split apart
+        exitTL.to(curtainLRef.current, {
+          xPercent: -100, duration: 0.8, ease: "power4.inOut",
+        }, "exit+=0.26");
+        exitTL.to(curtainRRef.current, {
+          xPercent: 100, duration: 0.8, ease: "power4.inOut",
+        }, "exit+=0.26");
+
+        exitTL.set(preloaderRef.current, { display: "none" });
+      });
+
+      return () => {
+        controller.abort();
+        masterTL.kill();
+      };
     },
     [onComplete, particles, pulseRing, reduceMotion],
   );
 
   const { contextSafe } = useGSAP(
-    () => {
-      buildTimeline();
-    },
+    () => buildTimeline(),
     { scope: preloaderRef, dependencies: [buildTimeline] },
   );
 
-  const runAnimation = contextSafe(() => {
-    buildTimeline();
-  });
-
   useEffect(() => {
-    if (process.env.NODE_ENV !== "development") return;
+    if (!import.meta.env.DEV) return;
+    const runAnimation = contextSafe(() => buildTimeline());
     const handler = (e) => {
       if (e.key === "r" || e.key === "R") runAnimation();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [runAnimation]);
+  }, [buildTimeline, contextSafe]);
 
   return (
     <div
@@ -491,7 +580,7 @@ const Preloader = ({ onComplete }) => {
         style={{ background: "var(--signal)", boxShadow: "0 0 10px 3px var(--signal)" }}
       />
 
-      {process.env.NODE_ENV === "development" && (
+      {import.meta.env.DEV && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 font-mono text-[9px] text-white/10 z-20">
           press R to replay
         </div>

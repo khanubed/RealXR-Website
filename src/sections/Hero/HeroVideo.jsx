@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import { useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -9,13 +9,11 @@ import { heroData } from "../../data/heroData";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Define fallback content so the UI never breaks during loading/errors
 const defaultContent = heroData;
 
-// Adjust this breakpoint to match your actual mobile/tablet cutoff.
 const DESKTOP_QUERY = "(min-width: 769px)";
 const MOBILE_QUERY = "(max-width: 768px)";
-
+const FALLBACK_DURATION_SEC = 4;
 
 // Kick the decoder once so later seeks are near-instant instead of stalling
 // on the first few frames. Muted autoplay is allowed, and the fixed layer is
@@ -44,139 +42,138 @@ const HeroVideo = ({ content = defaultContent }) => {
       const bigText = bigTextRef.current;
       const h1Element = h1Ref.current;
 
+      let hideTimer = null;
+
       const showFixed = () => {
+        if (hideTimer) {
+          clearTimeout(hideTimer);
+          hideTimer = null;
+        }
         fixedEl.style.visibility = "visible";
         fixedEl.style.opacity = 1;
       };
+
       const hideFixed = (self) => {
+        if (hideTimer) clearTimeout(hideTimer);
         fixedEl.style.opacity = 0;
-        setTimeout(() => {
+        hideTimer = setTimeout(() => {
           if (!self.isActive) fixedEl.style.visibility = "hidden";
+          hideTimer = null;
         }, 300);
       };
 
-      // gsap.matchMedia() automatically tears down the previous branch's
-      // ScrollTriggers/listeners whenever the breakpoint crosses (e.g. on
-      // orientation change or window resize past 768px), and reverts
-      // everything on unmount.
       const mm = gsap.matchMedia();
 
       // ---------------------------------------------------------------
-      // DESKTOP: original scroll-scrubbed video (scrub -> fade -> slide)
+      // DESKTOP: scroll-scrubbed video (scrub -> fade -> slide)
       // ---------------------------------------------------------------
       mm.add(DESKTOP_QUERY, () => {
-        let isDestroyed = false;
+        let lastWidth = window.innerWidth;
+        let duration = video.duration || FALLBACK_DURATION_SEC;
 
-        const init = () => {
-          video.pause();
-          video.currentTime = 0;
-          warmDecoder(video);
-
-          const duration = video.duration || 1;
+        const getMetrics = () => {
           const vw = window.innerWidth;
-          const textWidth = h1Element.offsetWidth;
-          const totalScrollDistance = textWidth;
-
-          const scrubPx = duration * 500; // Phase 1: video scrubbing
-          const fadePx = window.innerHeight * 0.8; // Phase 2: fade video to 0
-          const slidePx = totalScrollDistance * 1.2; // Phase 3: text slide
-
+          const vh = window.innerHeight;
+          const totalScrollDistance = h1Element.offsetWidth;
+          const scrubPx = duration * 500;
+          const fadePx = vh * 0.8;
+          const slidePx = totalScrollDistance * 1.2;
           const totalPx = scrubPx + fadePx + slidePx;
-          wrapper.style.height = `${window.innerHeight + totalPx}px`;
+          return { vw, vh, totalScrollDistance, scrubPx, fadePx, slidePx, totalPx };
+        };
 
-          gsap.set(videoInner, { opacity: 1 });
-          gsap.set(bigText, { x: vw, opacity: 0 });
+        const applyHeight = () => {
+          const { vh, totalPx } = getMetrics();
+          wrapper.style.height = `${vh + totalPx}px`;
+        };
 
-          const st = ScrollTrigger.create({
-            trigger: wrapper,
-            start: "top 20%",
-            end: "bottom bottom",
-            scrub: true,
-            invalidateOnRefresh: true,
-            onEnter: showFixed,
-            onEnterBack: showFixed,
-            onLeave: hideFixed,
-            onLeaveBack: hideFixed,
-            onUpdate: (self) => {
-              const scrubRatio = scrubPx / totalPx;
-              const fadeRatio = fadePx / totalPx;
+        video.pause();
+        video.currentTime = 0;
+        warmDecoder(video);
+        applyHeight();
 
-              if (self.progress <= scrubRatio) {
-                // PHASE 1: video scrubbing
-                const videoProgress = self.progress / scrubRatio;
-                const targetTime = videoProgress * duration;
-                if (Math.abs(video.currentTime - targetTime) > 0.01) {
-                  video.currentTime = targetTime;
-                }
+        gsap.set(videoInner, { opacity: 1 });
+        gsap.set(bigText, { x: window.innerWidth, opacity: 0 });
 
-                gsap.set(videoInner, { opacity: 1 });
-                gsap.set(bigText, { x: vw, opacity: 0 });
-              } else if (self.progress <= scrubRatio + fadeRatio) {
-                // PHASE 2: video fades, held on last frame
-                if (Math.abs(video.currentTime - duration) > 0.01) {
-                  video.currentTime = duration;
-                }
-                const fadeProgress = (self.progress - scrubRatio) / fadeRatio;
+        const st = ScrollTrigger.create({
+          trigger: wrapper,
+          start: "top 20%",
+          end: "bottom bottom",
+          scrub: true,
+          invalidateOnRefresh: true,
+          onEnter: showFixed,
+          onEnterBack: showFixed,
+          onLeave: hideFixed,
+          onLeaveBack: hideFixed,
+          onUpdate: (self) => {
+            const { vw, totalScrollDistance, scrubPx, fadePx, totalPx } =
+              getMetrics();
+            const scrubRatio = scrubPx / totalPx;
+            const fadeRatio = fadePx / totalPx;
 
-                gsap.set(videoInner, { opacity: 1 - fadeProgress });
-                gsap.set(bigText, { x: vw, opacity: 0 });
-              } else {
-                // PHASE 3: text marquee slides in
-                if (Math.abs(video.currentTime - duration) > 0.01) {
-                  video.currentTime = duration;
-                }
-                gsap.set(videoInner, { opacity: 0 });
-
-                const slideStart = scrubRatio + fadeRatio;
-                const slideProgress =
-                  (self.progress - slideStart) / (1 - slideStart);
-                const textX = vw - slideProgress * totalScrollDistance;
-
-                gsap.set(bigText, {
-                  x: textX,
-                  opacity: Math.min(1, slideProgress * 8),
-                });
+            if (self.progress <= scrubRatio) {
+              // PHASE 1: video scrubbing
+              const videoProgress = self.progress / scrubRatio;
+              const targetTime = videoProgress * duration;
+              if (Math.abs(video.currentTime - targetTime) > 0.01) {
+                video.currentTime = targetTime;
               }
-            },
-          });
 
+              gsap.set(videoInner, { opacity: 1 });
+              gsap.set(bigText, { x: vw, opacity: 0 });
+            } else if (self.progress <= scrubRatio + fadeRatio) {
+              // PHASE 2: video fades, held on last frame
+              if (Math.abs(video.currentTime - duration) > 0.01) {
+                video.currentTime = duration;
+              }
+              const fadeProgress = (self.progress - scrubRatio) / fadeRatio;
+
+              gsap.set(videoInner, { opacity: 1 - fadeProgress });
+              gsap.set(bigText, { x: vw, opacity: 0 });
+            } else {
+              // PHASE 3: text marquee slides in
+              if (Math.abs(video.currentTime - duration) > 0.01) {
+                video.currentTime = duration;
+              }
+              gsap.set(videoInner, { opacity: 0 });
+
+              const slideStart = scrubRatio + fadeRatio;
+              const slideProgress =
+                (self.progress - slideStart) / (1 - slideStart);
+              const textX = vw - slideProgress * totalScrollDistance;
+
+              gsap.set(bigText, {
+                x: textX,
+                opacity: Math.min(1, slideProgress * 8),
+              });
+            }
+          },
+        });
+
+        const onMetadata = () => {
+          duration = video.duration || FALLBACK_DURATION_SEC;
+          warmDecoder(video);
+          applyHeight();
           ScrollTrigger.refresh();
-          return st;
         };
 
         const handleResize = () => {
-          if (!video.duration || !h1Element) return;
-          const vw = window.innerWidth;
-          const textWidth = h1Element.offsetWidth;
-          const scrubPx = video.duration * 500;
-          const fadePx = window.innerHeight * 0.8;
-          const slidePx = (vw + textWidth) * 1.2;
-          const totalPx = scrubPx + fadePx + slidePx;
-          wrapper.style.height = `${window.innerHeight + totalPx}px`;
+          if (window.innerWidth === lastWidth) return;
+          lastWidth = window.innerWidth;
+          applyHeight();
           ScrollTrigger.refresh();
         };
 
-        let st;
-        const safeInit = () => {
-          if (isDestroyed) return;
-          st = init();
-        };
-
-        if (video.readyState >= 1) {
-          safeInit();
-        } else {
-          video.addEventListener("loadedmetadata", safeInit, { once: true });
+        if (video.readyState < 1) {
+          video.addEventListener("loadedmetadata", onMetadata, { once: true });
         }
-
         window.addEventListener("resize", handleResize);
+        ScrollTrigger.refresh();
 
-        // Runs when this matchMedia branch is torn down (breakpoint
-        // crossed, or component unmounts).
         return () => {
-          isDestroyed = true;
-          video.removeEventListener("loadedmetadata", safeInit);
+          video.removeEventListener("loadedmetadata", onMetadata);
           window.removeEventListener("resize", handleResize);
-          st?.kill();
+          st.kill();
         };
       });
 
@@ -185,140 +182,125 @@ const HeroVideo = ({ content = defaultContent }) => {
       // then fade + text marquee continue with normal scroll.
       // ---------------------------------------------------------------
       mm.add(MOBILE_QUERY, () => {
-        let isDestroyed = false;
+        let lastWidth = window.innerWidth;
         let hasPlayed = false;
 
-        const init = () => {
-          video.pause();
-          video.currentTime = 0;
-          hasPlayed = false;
-          warmDecoder(video);
-
+        const getMetrics = () => {
           const vw = window.innerWidth;
-          const textWidth = h1Element.offsetWidth;
-          const totalScrollDistance = textWidth;
-
-          // "Dead zone" scroll distance reserved while the video free-plays
-          // once, independent of exact scroll position. Tune this to roughly
-          // match how far a typical scroll gesture covers during playback.
-          const playPx = window.innerHeight * 0.6;
-          const fadePx = window.innerHeight * 0.8;
+          const vh = window.innerHeight;
+          const totalScrollDistance = h1Element.offsetWidth;
+          const playPx = vh * 0.85;
+          const fadePx = vh * 0.8;
           const slidePx = totalScrollDistance * 1.2;
-
           const totalPx = playPx + fadePx + slidePx;
-          wrapper.style.height = `${window.innerHeight + totalPx}px`;
-
-          gsap.set(videoInner, { opacity: 1 });
-          gsap.set(bigText, { x: vw, opacity: 0 });
-
-          const playOnce = () => {
-            if (hasPlayed) return;
-            hasPlayed = true;
-            video.currentTime = 0;
-            video.play().catch(() => {
-              // Autoplay blocked for some reason — just show the last frame.
-              video.currentTime = video.duration || 0;
-            });
-          };
-
-          const st = ScrollTrigger.create({
-            trigger: wrapper,
-            // Fires once the wrapper's top reaches the middle of the screen.
-            start: "top center",
-            end: "bottom bottom",
-            scrub: true,
-            invalidateOnRefresh: true,
-            onEnter: () => {
-              showFixed();
-              playOnce();
-            },
-            onEnterBack: () => {
-              showFixed();
-              playOnce();
-            },
-            onLeave: hideFixed,
-            onLeaveBack: hideFixed,
-            onUpdate: (self) => {
-              const playRatio = playPx / totalPx;
-              const fadeRatio = fadePx / totalPx;
-
-              if (self.progress <= playRatio) {
-                // PHASE 1 (mobile): video plays on its own, not scroll-tied.
-                // Leave it fully visible; playback runs at its own pace and
-                // naturally freezes on its last frame once it ends.
-                gsap.set(videoInner, { opacity: 1 });
-                gsap.set(bigText, { x: vw, opacity: 0 });
-              } else if (self.progress <= playRatio + fadeRatio) {
-                // PHASE 2: fade the (now-frozen) last frame out
-                const targetTime = video.duration || 0;
-                if (Math.abs(video.currentTime - targetTime) > 0.01) {
-                  video.currentTime = targetTime;
-                }
-                const fadeProgress = (self.progress - playRatio) / fadeRatio;
-                gsap.set(videoInner, { opacity: 1 - fadeProgress });
-                gsap.set(bigText, { x: vw, opacity: 0 });
-              } else {
-                // PHASE 3: text marquee slides in
-                const targetTime = video.duration || 0;
-                if (Math.abs(video.currentTime - targetTime) > 0.01) {
-                  video.currentTime = targetTime;
-                }
-                gsap.set(videoInner, { opacity: 0 });
-
-                const slideStart = playRatio + fadeRatio;
-                const slideProgress =
-                  (self.progress - slideStart) / (1 - slideStart);
-                const textX = vw - slideProgress * totalScrollDistance;
-
-                gsap.set(bigText, {
-                  x: textX,
-                  opacity: Math.min(1, slideProgress * 8),
-                });
-              }
-            },
-          });
-
-          ScrollTrigger.refresh();
-          return st;
+          return { vw, vh, totalScrollDistance, playPx, fadePx, slidePx, totalPx };
         };
+
+        const applyHeight = () => {
+          const { vh, totalPx } = getMetrics();
+          wrapper.style.height = `${vh + totalPx}px`;
+        };
+
+        video.pause();
+        video.currentTime = 0;
+        warmDecoder(video);
+        applyHeight();
+
+        gsap.set(videoInner, { opacity: 1 });
+        gsap.set(bigText, { x: window.innerWidth, opacity: 0 });
+
+        const playOnce = () => {
+          if (hasPlayed) return;
+          hasPlayed = true;
+          video.currentTime = 0;
+          video.play().catch(() => {
+            video.currentTime = video.duration || FALLBACK_DURATION_SEC;
+          });
+        };
+
+        const st = ScrollTrigger.create({
+          trigger: wrapper,
+          start: "top center",
+          end: "bottom bottom",
+          scrub: true,
+          invalidateOnRefresh: true,
+          onEnter: () => {
+            showFixed();
+            playOnce();
+          },
+          onEnterBack: () => {
+            showFixed();
+            playOnce();
+          },
+          onLeave: (self) => {
+            hasPlayed = false;
+            hideFixed(self);
+          },
+          onLeaveBack: (self) => {
+            hasPlayed = false;
+            hideFixed(self);
+          },
+          onUpdate: (self) => {
+            const { vw, totalScrollDistance, playPx, fadePx, totalPx } =
+              getMetrics();
+            const playRatio = playPx / totalPx;
+            const fadeRatio = fadePx / totalPx;
+            const targetEnd = video.duration || FALLBACK_DURATION_SEC;
+
+            if (self.progress <= playRatio) {
+              // PHASE 1 (mobile): video plays on its own, not scroll-tied.
+              gsap.set(videoInner, { opacity: 1 });
+              gsap.set(bigText, { x: vw, opacity: 0 });
+            } else if (self.progress <= playRatio + fadeRatio) {
+              // PHASE 2: pause and fade out the last frame
+              if (!video.paused) video.pause();
+              if (Math.abs(video.currentTime - targetEnd) > 0.05) {
+                video.currentTime = targetEnd;
+              }
+              const fadeProgress = (self.progress - playRatio) / fadeRatio;
+              gsap.set(videoInner, { opacity: 1 - fadeProgress });
+              gsap.set(bigText, { x: vw, opacity: 0 });
+            } else {
+              // PHASE 3: text marquee slides in
+              if (!video.paused) video.pause();
+              gsap.set(videoInner, { opacity: 0 });
+
+              const slideStart = playRatio + fadeRatio;
+              const slideProgress =
+                (self.progress - slideStart) / (1 - slideStart);
+              const textX = vw - slideProgress * totalScrollDistance;
+
+              gsap.set(bigText, {
+                x: textX,
+                opacity: Math.min(1, slideProgress * 8),
+              });
+            }
+          },
+        });
 
         const handleResize = () => {
-          if (!h1Element) return;
-          const vw = window.innerWidth;
-          const textWidth = h1Element.offsetWidth;
-          const playPx = window.innerHeight * 0.6;
-          const fadePx = window.innerHeight * 0.8;
-          const slidePx = (vw + textWidth) * 1.2;
-          const totalPx = playPx + fadePx + slidePx;
-          wrapper.style.height = `${window.innerHeight + totalPx}px`;
+          // Ignore height-only resizes caused by mobile browser toolbar collapse
+          if (window.innerWidth === lastWidth) return;
+          lastWidth = window.innerWidth;
+          applyHeight();
           ScrollTrigger.refresh();
         };
 
-        let st;
-        const safeInit = () => {
-          if (isDestroyed) return;
-          st = init();
-        };
-
-        if (video.readyState >= 1) {
-          safeInit();
-        } else {
-          video.addEventListener("loadedmetadata", safeInit, { once: true });
-        }
-
         window.addEventListener("resize", handleResize);
+        ScrollTrigger.refresh();
 
         return () => {
-          isDestroyed = true;
-          video.removeEventListener("loadedmetadata", safeInit);
           window.removeEventListener("resize", handleResize);
-          st?.kill();
+          st.kill();
         };
       });
 
-      return () => mm.revert();
+      return () => {
+        if (hideTimer) clearTimeout(hideTimer);
+        mm.revert();
+      };
     },
-    { scope: wrapperRef, dependencies: [content] },
+    { scope: wrapperRef, dependencies: [content] }
   );
 
   return (
@@ -338,11 +320,12 @@ const HeroVideo = ({ content = defaultContent }) => {
           position: "fixed",
           inset: 0,
           width: "100%",
-          height: "100vh",
+          height: "100dvh",
           background: "#000",
           overflow: "hidden",
           visibility: "hidden",
           opacity: 0,
+          pointerEvents: "none",
           transition: "opacity 0.25s ease",
           zIndex: 20,
         }}
