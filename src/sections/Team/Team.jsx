@@ -74,11 +74,11 @@ const WebsiteIcon = () => (
 const MemberPair = ({ member, accent }) => {
   return (
     <div
-      className="flex gap-4 flex-shrink-0 syne-500 w-xl"
+      className="member-pair flex gap-4 shrink-0 syne-500 w-xl"
     >
       {/* Card A — Photo */}
       <div
-        className="flex-[0_0_48%] rounded-2xl overflow-hidden relative aspect-[3/4] bg-[#111] shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
+        className="flex-[0_0_48%] rounded-2xl overflow-hidden relative aspect-3/4 bg-[#111] shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
       >
         <img
           src={member.img}
@@ -88,16 +88,16 @@ const MemberPair = ({ member, accent }) => {
           decoding="async"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[rgba(0,0,0,0.7)] to-transparent to-[55%]"
+          className="absolute inset-0 bg-linear-to-t from-[rgba(0,0,0,0.7)] to-transparent to-55%"
         />
         <div className="absolute bottom-4 left-4 right-4">
           <div className="flex items-center gap-2">
             <div
-              className="w-2 h-2 rounded-full flex-shrink-0"
+              className="w-2 h-2 rounded-full shrink-0"
               style={{ background: accent }}
             />
             <span
-              className="font-syne font-bold text-[0.8rem] tracking-[0.1em] uppercase text-white"
+              className="font-syne font-bold text-[0.8rem] tracking-widest uppercase text-white"
             >
               {member.name}
             </span>
@@ -112,7 +112,7 @@ const MemberPair = ({ member, accent }) => {
 
       {/* Card B — Info */}
       <div
-        className="flex-[0_0_48%] rounded-2xl bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.07)] p-[1.6rem_1.4rem] flex flex-col justify-between aspect-[3/4] backdrop-blur-[8px]"
+        className="flex-[0_0_48%] rounded-2xl bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.07)] p-[1.6rem_1.4rem] flex flex-col justify-between aspect-3/4 backdrop-blur-sm"
       >
         <p
           className="syne-500 text-sm text-[rgba(255,255,255,0.65)] leading-[1.75] flex-1"
@@ -121,8 +121,8 @@ const MemberPair = ({ member, accent }) => {
         </p>
 
         <div>
-          <div className="w-full h-[1px] bg-[rgba(255,255,255,0.06)] mb-4" />
-          <div className="flex items-center gap-[10px] mb-4">
+          <div className="w-full h-px bg-[rgba(255,255,255,0.06)] mb-4" />
+          <div className="flex items-center gap-2.5 mb-4">
             <img
               src={member.img}
               alt=""
@@ -145,7 +145,7 @@ const MemberPair = ({ member, accent }) => {
             </div>
           </div>
 
-          <div className="flex gap-[10px]">
+          <div className="flex gap-2.5">
             {member.socials.instagram && (
               <a
                 href={member.socials.instagram}
@@ -213,17 +213,19 @@ const TeamSlide = ({ team, slideIndex }) => {
       if (!slide || !tray) return;
 
       // Title reveal
-      gsap.fromTo(
-        title,
-        { opacity: 0, y: 50 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.9,
-          ease: "power3.out",
-          scrollTrigger: { trigger: slide, start: "top 80%", once: true },
-        },
-      );
+      if (title) {
+        gsap.fromTo(
+          title,
+          { opacity: 0, y: 50 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.9,
+            ease: "power3.out",
+            scrollTrigger: { trigger: slide, start: "top 80%", once: true },
+          },
+        );
+      }
 
       // Push effect — cards enter from right with slight stagger
       const pairs = gsap.utils.toArray(".member-pair", tray);
@@ -382,28 +384,6 @@ const TeamSlide = ({ team, slideIndex }) => {
 const Team = ({ content }) => {
   const sectionRef = useRef(null);
   const teamList = content && content.length ? content : teams;
-
-  useGSAP(
-    () => {
-      // Section heading parallax
-      gsap.fromTo(
-        ".team-section-heading",
-        { opacity: 0, y: 40 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.8,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top 80%",
-            once: true,
-          },
-        },
-      );
-    },
-    { scope: sectionRef },
-  );
 
   return (
     <div

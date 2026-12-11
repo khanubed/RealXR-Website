@@ -1,27 +1,22 @@
 /**
  * emailService.js
  * ─────────────────────────────────────────────────────────────────
- * RealXR — EmailJS Integration Service
+ * RealXR — Web3Forms Integration Service
  * Dispatches student join applications directly to club leadership
- * without needing an external backend or database server.
+ * via Web3Forms without needing an external backend or database server.
  * ─────────────────────────────────────────────────────────────────
  */
 
-import emailjs from "@emailjs/browser";
-
-const SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID || "";
-const TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || "";
-const PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || "";
+const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || "";
 
 /**
- * Checks if EmailJS is configured with active credentials.
+ * Checks if Web3Forms is configured with an active access key.
  */
-export const isEmailConfigured = () => {
-  return Boolean(SERVICE_ID && TEMPLATE_ID && PUBLIC_KEY);
-};
+export const isEmailConfigured = () => Boolean(ACCESS_KEY.trim());
 
 /**
- * Sends a student application to the club inbox via EmailJS.
+ * Sends a student application to the club inbox via Web3Forms.
  *
  * @param {Object} formData
  * @param {string} formData.name - Applicant full name
@@ -39,30 +34,35 @@ export const sendJoinApplication = async (formData) => {
     throw new Error("Please provide your name, branch & year, and email address.");
   }
 
-  // Validate email format
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email.trim())) {
     throw new Error("Please enter a valid email address.");
   }
 
-  // Graceful fallback for local development if credentials aren't set yet
   if (!isEmailConfigured()) {
     console.warn(
-      "[EmailJS] Credentials not configured in .env (VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, VITE_EMAILJS_PUBLIC_KEY). Simulating successful submission in dev mode."
+      "[Web3Forms] VITE_WEB3FORMS_ACCESS_KEY is not configured in .env. Simulating successful submission in dev mode."
     );
     await new Promise((resolve) => setTimeout(resolve, 800));
     return {
       success: true,
       simulated: true,
-      message: "Application submitted (dev mode — configure EmailJS keys in .env for production email delivery).",
+      message:
+        "Application submitted (dev mode — add VITE_WEB3FORMS_ACCESS_KEY in .env for live email delivery).",
     };
   }
 
-  const templateParams = {
-    user_name: name.trim(),
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+  const payload = {
+    access_key: ACCESS_KEY.trim(),
+    subject: `New RealXR Application: ${name.trim()} (${branch.trim()})`,
+    from_name: "RealXR Join Form",
+    name: name.trim(),
     branch_year: branch.trim(),
-    user_email: email.trim(),
-    reply_to: email.trim(),
+    email: email.trim(),
+    replyto: email.trim(),
     phone_number: phone?.trim() || "Not provided",
     interests: interests.length > 0 ? interests.join(", ") : "General Exploration",
     message: message?.trim() || "No specific message provided.",
@@ -71,36 +71,44 @@ export const sendJoinApplication = async (formData) => {
       timeStyle: "short",
       timeZone: "Asia/Kolkata",
     }),
+    botcheck: "",
   };
 
-  // 10-second timeout race
-  const timeoutPromise = new Promise((_, reject) =>
-    setTimeout(
-      () =>
-        reject(
-          new Error("The email server took too long to respond. Please check your connection and try again.")
-        ),
-      10000
-    )
-  );
-
-  const sendPromise = emailjs.send(
-    SERVICE_ID,
-    TEMPLATE_ID,
-    templateParams,
-    { publicKey: PUBLIC_KEY }
-  );
-
   try {
-    await Promise.race([sendPromise, timeoutPromise]);
+    const response = await fetch(WEB3FORMS_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Failed to dispatch your application. Please try again."
+      );
+    }
+
     return {
       success: true,
       message: "Application successfully submitted!",
     };
   } catch (err) {
-    const errorMsg =
-      err?.text || err?.message || "Could not send application. Please try again or reach out to us directly.";
-    throw new Error(errorMsg);
+    if (err.name === "AbortError") {
+      throw new Error(
+        "The form server took too long to respond. Please check your connection and try again.",
+        { cause: err }
+      );
+    }
+    throw new Error(
+      err?.message || "Failed to dispatch your application. Please try again.",
+      { cause: err }
+    );
+  } finally {
+    clearTimeout(timeoutId);
   }
 };
-

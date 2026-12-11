@@ -43,6 +43,8 @@ export default function Footer() {
 
   useGSAP(
     () => {
+      if (!blackWrapRef.current) return;
+
       // Natural cloth-feel visual entry speed adjust offset
       gsap.fromTo(
         blackWrapRef.current,
@@ -60,22 +62,25 @@ export default function Footer() {
       );
 
       // Link grid list presentation fade staging
-      gsap.fromTo(
-        gsap.utils.toArray(".reveal-item"),
-        { y: 36, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.8,
-          ease: "power3.out",
-          stagger: 0.06,
-          scrollTrigger: {
-            trigger: blackWrapRef.current,
-            start: "top 85%",
-            toggleActions: "play none none reverse",
+      const revealItems = gsap.utils.toArray(".reveal-item", footerRef.current);
+      if (revealItems.length > 0) {
+        gsap.fromTo(
+          revealItems,
+          { y: 36, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.8,
+            ease: "power3.out",
+            stagger: 0.06,
+            scrollTrigger: {
+              trigger: blackWrapRef.current,
+              start: "top 85%",
+              toggleActions: "play none none reverse",
+            },
           },
-        },
-      );
+        );
+      }
 
       ScrollTrigger.refresh();
     },

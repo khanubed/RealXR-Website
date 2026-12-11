@@ -1,8 +1,7 @@
-import React, { useRef } from "react";
+import { useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import Navbar from "../../components/layout/Navbar"; // Ensure path is correct
 
 // You can keep a local fallback image here just in case the API fails
 import FallbackHeroImg from "../../assets/images/Hero/headset.webp";
@@ -233,7 +232,7 @@ const Hero = ({ content = defaultContent }) => {
       const after = text.slice(match);
       return (
         <>
-          <span>{before}</span>
+          {before && <span>{before}</span>}
           <img
             src={logo}
             alt="IES IPS Academy Logo"
@@ -399,7 +398,7 @@ const Hero = ({ content = defaultContent }) => {
               lineHeight: 1.5,
               maxWidth: "min(92vw, 42rem)",
             }}
-            className="whitespace-normal sm:whitespace-nowrap"
+            className="whitespace-pre-line"
           >
             {renderTagline()}
           </p>

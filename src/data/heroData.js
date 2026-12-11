@@ -4,7 +4,7 @@ import collegeLogo from "../assets/images/ies-ips-logo.webp"
 
 export const heroData = {
     title: "REAL XR",
-    tagline: "AR/VR Club · Institute of Engineering and Science, IPS Academy · Est. 2022",
+    tagline: "Institute of Engineering and Science, IPS Academy\nAR/VR Club · Est. 2022",
     collegeLogo: collegeLogo,
     heroImageUrl: heroImage,
     imageAltText: "VR Headset",

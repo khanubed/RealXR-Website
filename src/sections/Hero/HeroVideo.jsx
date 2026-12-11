@@ -106,6 +106,7 @@ const HeroVideo = ({ content = defaultContent }) => {
           onLeave: hideFixed,
           onLeaveBack: hideFixed,
           onUpdate: (self) => {
+            if (!videoInner || !bigText || !h1Element) return;
             const { vw, totalScrollDistance, scrubPx, fadePx, totalPx } =
               getMetrics();
             const scrubRatio = scrubPx / totalPx;
@@ -241,6 +242,7 @@ const HeroVideo = ({ content = defaultContent }) => {
             hideFixed(self);
           },
           onUpdate: (self) => {
+            if (!videoInner || !bigText || !h1Element) return;
             const { vw, totalScrollDistance, playPx, fadePx, totalPx } =
               getMetrics();
             const playRatio = playPx / totalPx;
